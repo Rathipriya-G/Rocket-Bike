@@ -808,12 +808,15 @@
             sfxBoostPad();
             burstParticles(pos.x, pos.y, '#00f0ff', 14, 1.2);
           } else {
-            // Hazard hit
+            // Hazard hit: apply fair penalty & push bike clear of obstacle
             if (player.invulnTimer <= 0) {
+              const pushDir = player.laneX >= e.laneX ? 1 : -1;
+              player.laneX = Math.max(-TRACK_HALF_LIMIT, Math.min(TRACK_HALF_LIMIT, player.laneX + pushDir * 0.14));
+              player.vx = pushDir * 1.1;
               player.lives -= 1;
               player.invulnTimer = 1.4;
               combo = 1;
-              speed = Math.max(95, speed * 0.55);
+              speed = Math.max(MIN_SPEED, speed * 0.55);
               shake = 14;
               sfxHit();
               renderLives();
