@@ -328,13 +328,19 @@
   let comboTimer = 0;
   let elapsed = 0;
 
+  // Controlled rocket burst settings
+  const BURST_DURATION = 0.75; // seconds
+  const BURST_COOLDOWN = 1.6;  // seconds
+
   // Player
   const player = {
     laneX: 0, // -1 .. 1 (road normalized)
     vx: 0,
     lean: 0,
-    nitro: 65,
+    nitro: 100,
     boosting: false,
+    burstTimer: 0,
+    burstCooldown: 0,
     padBoostTimer: 0,
     lives: 3,
     invulnTimer: 0,
@@ -445,8 +451,10 @@
     player.laneX = 0;
     player.vx = 0;
     player.lean = 0;
-    player.nitro = 65;
+    player.nitro = 100;
     player.boosting = false;
+    player.burstTimer = 0;
+    player.burstCooldown = 0;
     player.padBoostTimer = 0;
     player.lives = 3;
     player.invulnTimer = 0;
@@ -617,16 +625,39 @@
     }
     curve += (targetCurve - curve) * dt * 1.2;
 
-    // Nitro / boost logic
-    const wantsBoost = keys.boost && player.nitro > 4;
-    player.boosting = wantsBoost || player.padBoostTimer > 0;
-    if (wantsBoost) {
-      player.nitro = Math.max(0, player.nitro - 28 * dt);
-    } else {
-      player.nitro = Math.min(100, player.nitro + 6.5 * dt);
+    // Controlled short rocket burst with duration & cooldown
+    if (player.burstTimer > 0) {
+      player.burstTimer = Math.max(0, player.burstTimer - dt);
+      if (player.burstTimer === 0) {
+        player.burstCooldown = BURST_COOLDOWN;
+      }
+    } else if (player.burstCooldown > 0) {
+      player.burstCooldown = Math.max(0, player.burstCooldown - dt);
     }
+
+    // Trigger a short burst on Space/Shift when ready
+    if (keys.boost && player.burstTimer === 0 && player.burstCooldown === 0) {
+      player.burstTimer = BURST_DURATION;
+      player.nitro = 0;
+      sfxBoostPad();
+      const pIgnite = project(player.laneX, PLAYER_Z);
+      burstParticles(pIgnite.x, pIgnite.y + 18, '#00f0ff', 14, 1.1);
+      burstParticles(pIgnite.x, pIgnite.y + 18, '#ffb800', 8, 0.9);
+    }
+
     if (player.padBoostTimer > 0) {
       player.padBoostTimer = Math.max(0, player.padBoostTimer - dt);
+    }
+
+    player.boosting = player.burstTimer > 0 || player.padBoostTimer > 0;
+
+    // Update nitro gauge to reflect burst duration or cooldown recovery
+    if (player.burstTimer > 0) {
+      player.nitro = (player.burstTimer / BURST_DURATION) * 100;
+    } else if (player.burstCooldown > 0) {
+      player.nitro = (1 - player.burstCooldown / BURST_COOLDOWN) * 100;
+    } else {
+      player.nitro = 100;
     }
 
     // Target speed
