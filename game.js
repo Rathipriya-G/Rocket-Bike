@@ -77,7 +77,7 @@
 
   // Track level definitions (with distance goals)
   const LEVELS = [
-    { name: 'Neon Coast', goal: 500, baseSpeed: 155, spawnBase: 1.25, curveMax: 0.9, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
+    { name: 'Neon Coast', goal: 400, baseSpeed: 140, spawnBase: 1.75, curveMax: 0.45, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
     { name: 'Cyber Canyon', goal: 750, baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
     { name: 'Solar Overdrive', goal: 1000, baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
   ];
@@ -1068,12 +1068,80 @@
       }
     }
 
+    // Checkered START zone banner (visible near start of level)
+    if (distance < 70 && state === GameState.PLAYING) {
+      const zStart = Math.max(0.08, Math.min(0.95, 0.86 - (distance / 70) * 0.78));
+      drawTrackGate(zStart, 'START', '#38f9a1');
+    }
+
+    // Checkered FINISH zone banner (visible when approaching goal)
+    const distLeft = lvl.goal - distance;
+    if (distLeft <= 120 && distLeft >= -5 && state === GameState.PLAYING) {
+      const zFinish = Math.max(0.08, Math.min(0.95, 0.08 + (1 - distLeft / 120) * 0.78));
+      drawTrackGate(zFinish, 'FINISH', '#ffb800');
+    }
+
     // Horizon glow seam
     const glow = ctx.createLinearGradient(0, HORIZON_Y - 6, 0, HORIZON_Y + 18);
     glow.addColorStop(0, 'rgba(0, 240, 255, 0.45)');
     glow.addColorStop(1, 'rgba(0, 240, 255, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, HORIZON_Y - 2, W, 20);
+  }
+
+  function drawTrackGate(z, label, color) {
+    const p = project(0, z);
+    const s = p.scale;
+    const stripH = Math.max(6, 18 * s);
+    const cells = 12;
+    const cellW = (p.halfW * 2) / cells;
+
+    ctx.save();
+    // Checkered strip across the road
+    for (let i = 0; i < cells; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#f3f7ff' : '#0b0e1a';
+      ctx.fillRect(p.x - p.halfW + i * cellW, p.y - stripH / 2, cellW + 0.5, stripH);
+    }
+    // Glowing overhead arch label
+    const fontSize = Math.max(11, Math.round(22 * s));
+    ctx.font = `900 ${fontSize}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12 * s;
+    ctx.fillText(label, p.x, p.y - 26 * s);
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function drawLevel1Hints() {
+    if (state !== GameState.PLAYING || selectedLevel !== 0 || distance > 160) return;
+    const msg = distance < 80
+      ? 'Use ← → or A / D to steer around barriers'
+      : 'Press SPACE for a short Rocket Burst · Reach the FINISH!';
+    ctx.save();
+    ctx.font = '700 15px "Segoe UI", sans-serif';
+    const textW = ctx.measureText(msg).width;
+    const padX = 18;
+    const boxW = textW + padX * 2;
+    const boxH = 34;
+    const bx = (W - boxW) / 2;
+    const by = 22;
+
+    ctx.fillStyle = 'rgba(8, 12, 28, 0.78)';
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f3f7ff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(msg, W / 2, by + boxH / 2);
+    ctx.restore();
   }
 
   function drawEntity(e) {
@@ -1334,6 +1402,7 @@
     drawPlayer();
     drawParticles();
     drawSpeedLines();
+    drawLevel1Hints();
 
     ctx.restore();
   }
