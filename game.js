@@ -173,6 +173,21 @@
     playTone(520, 0.06, 'triangle', 0.05, 360);
   }
 
+  function sfxOverheat() {
+    playTone(620, 0.14, 'square', 0.06, 420);
+    setTimeout(() => playTone(480, 0.18, 'square', 0.06, 260), 120);
+  }
+
+  function sfxCountdownTick() {
+    playTone(880, 0.07, 'sine', 0.05, 760);
+  }
+
+  function sfxVictory() {
+    playTone(523, 0.14, 'triangle', 0.08, 659);
+    setTimeout(() => playTone(659, 0.16, 'triangle', 0.08, 784), 110);
+    setTimeout(() => playTone(784, 0.28, 'triangle', 0.09, 1046), 230);
+  }
+
   // Input state
   const keys = {
     left: false,
@@ -707,7 +722,7 @@
         player.overheated = true;
         player.burstTimer = 0;
         player.burstCooldown = BURST_COOLDOWN;
-        sfxHit();
+        sfxOverheat();
       }
     } else {
       player.heat = Math.max(0, player.heat - HEAT_COOL_RATE * dt);
@@ -778,7 +793,12 @@
     score += worldRate * dt * 18 * combo * (player.boosting ? 1.5 : 1);
 
     if (timeLeft !== null) {
+      const prevSec = Math.ceil(timeLeft);
       timeLeft = Math.max(0, timeLeft - dt);
+      const nextSec = Math.ceil(timeLeft);
+      if (nextSec < prevSec && nextSec > 0 && nextSec <= 8) {
+        sfxCountdownTick();
+      }
       if (timeLeft <= 0 && distance < lvl.goal) {
         sfxHit();
         endGame('Time expired! Reach the finish before the countdown hits 0.');
@@ -788,7 +808,7 @@
 
     // Check level goal completion
     if (distance >= lvl.goal) {
-      sfxShield();
+      sfxVictory();
       completeLevel();
       return;
     }
