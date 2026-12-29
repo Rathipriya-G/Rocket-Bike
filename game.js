@@ -100,6 +100,7 @@
   const finalDistance = document.getElementById('finalDistance');
   const finalMaxSpeed = document.getElementById('finalMaxSpeed');
   const newBestBanner = document.getElementById('newBestBanner');
+  const gameOverReason = document.getElementById('gameOverReason');
 
   // Touch buttons
   const touchLeft = document.getElementById('touchLeft');
@@ -521,6 +522,7 @@
   }
 
   function completeLevel() {
+    if (state !== GameState.PLAYING) return; // prevent simultaneous win/loss triggers
     saveBestScore();
     const nextIdx = selectedLevel + 1;
     if (nextIdx >= LEVELS.length) {
@@ -539,8 +541,10 @@
     }
   }
 
-  function endGame() {
+  function endGame(reason = 'Out of shields!') {
+    if (state !== GameState.PLAYING) return; // prevent simultaneous win/loss triggers
     const { final, isNewBest } = saveBestScore();
+    if (gameOverReason) gameOverReason.textContent = reason;
     finalScore.textContent = final.toLocaleString();
     finalBest.textContent = bestScore.toLocaleString();
     finalDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
@@ -777,7 +781,7 @@
       timeLeft = Math.max(0, timeLeft - dt);
       if (timeLeft <= 0 && distance < lvl.goal) {
         sfxHit();
-        endGame();
+        endGame('Time expired! Reach the finish before the countdown hits 0.');
         return;
       }
     }
@@ -869,7 +873,7 @@
               burstParticles(pos.x, pos.y, '#ff2a85', 26, 1.5);
               burstParticles(pos.x, pos.y, '#ffb800', 12, 1.1);
               if (player.lives <= 0) {
-                endGame();
+                endGame('Out of shields! Dodge barriers and rival bikes.');
                 return;
               }
             }
