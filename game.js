@@ -18,6 +18,8 @@
   const hudScore = document.getElementById('hudScore');
   const hudBest = document.getElementById('hudBest');
   const hudDistance = document.getElementById('hudDistance');
+  const hudTime = document.getElementById('hudTime');
+  const hudProgress = document.getElementById('hudProgress');
   const hudSpeed = document.getElementById('hudSpeed');
   const hudCombo = document.getElementById('hudCombo');
   const nitroFill = document.getElementById('nitroFill');
@@ -544,12 +546,23 @@
     setState(GameState.GAME_OVER);
   }
 
+  function formatTime(sec) {
+    const total = Math.max(0, Math.floor(sec));
+    const m = String(Math.floor(total / 60)).padStart(2, '0');
+    const s = String(total % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
   function updateHUD() {
     const pct = Math.max(0, Math.min(100, player.nitro));
     const heatPct = Math.max(0, Math.min(100, player.heat));
+    const goal = LEVELS[selectedLevel].goal || 500;
+    const progPct = Math.max(0, Math.min(100, (distance / goal) * 100));
     hudLevel.textContent = String(selectedLevel + 1);
     hudScore.textContent = Math.floor(score).toLocaleString();
-    hudDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
+    if (hudDistance) hudDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
+    if (hudTime) hudTime.textContent = formatTime(elapsed);
+    if (hudProgress) hudProgress.textContent = `${Math.floor(progPct)}%`;
     hudSpeed.innerHTML = `${Math.floor(speed)} <small>km/h</small>`;
     hudCombo.textContent = `x${combo}`;
     nitroFill.style.width = `${pct}%`;
@@ -831,6 +844,12 @@
           entities.splice(i, 1);
           continue;
         }
+      }
+
+      // Award points for successfully avoiding an obstacle
+      if (!e.hit && !e.avoided && (e.type === 'barrier' || e.type === 'bike') && e.z > PLAYER_Z + 0.06) {
+        e.avoided = true;
+        score += 50 * combo;
       }
 
       if (e.z > 1.08) entities.splice(i, 1);
