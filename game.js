@@ -615,9 +615,16 @@
     if (r < 0.26) type = 'barrier';
     else if (r < 0.42) type = 'pad';
 
+    const isMoving = type === 'barrier' && selectedLevel >= 1 && Math.random() < (selectedLevel === 1 ? 0.65 : 0.8);
+
     entities.push({
       type,
       laneX: lane,
+      baseLane: lane,
+      moving: isMoving,
+      amp: isMoving ? 0.28 : 0,
+      freq: isMoving ? (selectedLevel === 1 ? 1.5 : 2.1) : 0,
+      phase: Math.random() * Math.PI * 2,
       z: 0.02,
       relSpeed: type === 'bike' ? 0.32 + Math.random() * 0.22 : 0,
       color: type === 'bike' ? (Math.random() < 0.5 ? '#ff2a85' : '#ffb800') : '#00f0ff',
@@ -790,6 +797,12 @@
       const travel = worldRate * 0.56 - e.relSpeed;
       e.z += Math.max(0.14, travel) * dt;
       if (e.bob !== undefined) e.bob += dt * 5;
+
+      // Predictable elapsed-time movement for shifting barriers (Level 2+)
+      if (e.moving) {
+        const nextLane = e.baseLane + Math.sin(elapsed * e.freq + e.phase) * e.amp;
+        e.laneX = Math.max(-0.78, Math.min(0.78, nextLane));
+      }
 
       // Collision check near player depth
       if (!e.hit && e.z > PLAYER_Z - 0.065 && e.z < PLAYER_Z + 0.05) {
@@ -1184,6 +1197,14 @@
       ctx.fillStyle = '#ffb800';
       for (let i = -1; i <= 1; i++) {
         ctx.fillRect(i * w * 0.28 - w * 0.08, -h + 4 * s, w * 0.16, h - 8 * s);
+      }
+
+      // Glowing indicator dot for moving barriers (Level 2+)
+      if (e.moving) {
+        ctx.fillStyle = '#00f0ff';
+        ctx.beginPath();
+        ctx.arc(0, -h - 6 * s, Math.max(2, 4.5 * s), 0, Math.PI * 2);
+        ctx.fill();
       }
     } else if (e.type === 'bike') {
       // Rival cyber bike
