@@ -692,31 +692,46 @@
       player.nitro = 100;
     }
 
-    // Target speed
+  // Target speed with explicit acceleration, braking, friction & max speed clamps
+  const MIN_SPEED = 95;
+  const MAX_SPEED = 460;
+  const SPEED_ACCEL = 3.6;
+  const FRICTION_DECEL = 2.4;
+  const MAX_STEER_VX = 2.25;
+  const STEER_ACCEL = 7.2;
+  const STEER_FRICTION = 9.0;
+  const TRACK_HALF_LIMIT = 0.88;
+
     const difficulty = Math.min(130, elapsed * 2.1);
     let targetSpeed = lvl.baseSpeed + difficulty;
     if (keys.up) targetSpeed += 55;
     if (keys.down) targetSpeed -= 65;
     if (player.boosting) targetSpeed += 125;
-    targetSpeed = Math.max(95, Math.min(460, targetSpeed));
-    speed += (targetSpeed - speed) * dt * 3.8;
+    targetSpeed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, targetSpeed));
+    const speedRate = targetSpeed >= speed ? SPEED_ACCEL : FRICTION_DECEL;
+    speed += (targetSpeed - speed) * Math.min(1, dt * speedRate);
+    speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, speed));
     if (speed > maxSpeed) maxSpeed = speed;
 
-    // Steering physics
+    // Frame-rate-independent steering with friction & velocity clamp
     const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const steerAccel = player.boosting ? 7.2 : 6.0;
-    player.vx += (steerInput * 2.25 - player.vx) * Math.min(1, dt * steerAccel);
+    if (steerInput !== 0) {
+      player.vx += (steerInput * MAX_STEER_VX - player.vx) * Math.min(1, dt * STEER_ACCEL);
+    } else {
+      player.vx += (0 - player.vx) * Math.min(1, dt * STEER_FRICTION);
+    }
+    player.vx = Math.max(-MAX_STEER_VX, Math.min(MAX_STEER_VX, player.vx));
     player.laneX += player.vx * dt;
 
-    // Gentle centrifugal pull on curves
-    player.laneX -= curve * (speed / 420) * dt * 0.25;
+    // Gentle centrifugal pull on curves (clamped to keep bike controllable)
+    player.laneX -= curve * Math.min(1, speed / 420) * dt * 0.22;
 
     // Clamp safely inside track boundaries
-    if (player.laneX < -0.88) {
-      player.laneX = -0.88;
+    if (player.laneX < -TRACK_HALF_LIMIT) {
+      player.laneX = -TRACK_HALF_LIMIT;
       player.vx = 0;
-    } else if (player.laneX > 0.88) {
-      player.laneX = 0.88;
+    } else if (player.laneX > TRACK_HALF_LIMIT) {
+      player.laneX = TRACK_HALF_LIMIT;
       player.vx = 0;
     }
     player.lean += (steerInput * 0.34 - player.lean) * Math.min(1, dt * 11);
