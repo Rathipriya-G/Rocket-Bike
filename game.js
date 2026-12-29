@@ -75,11 +75,11 @@
     GAME_OVER: 'gameover',
   });
 
-  // Track level definitions (with distinct start lane, layout, colors, and goals)
+  // Track level definitions (with distinct start lane, layout, colors, goals, and optional time limits)
   const LEVELS = [
-    { name: 'Neon Coast', goal: 400, startLane: 0, baseSpeed: 140, spawnBase: 1.75, curveMax: 0.45, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
-    { name: 'Cyber Canyon', goal: 750, startLane: -0.22, baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
-    { name: 'Solar Overdrive', goal: 1000, startLane: 0.22, baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
+    { name: 'Neon Coast', goal: 400, startLane: 0, baseSpeed: 140, spawnBase: 1.75, curveMax: 0.45, timeLimit: null, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
+    { name: 'Cyber Canyon', goal: 750, startLane: -0.22, baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, timeLimit: 32, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
+    { name: 'Solar Overdrive', goal: 1000, startLane: 0.22, baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, timeLimit: 38, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
   ];
   let selectedLevel = 0;
   let prevStateBeforeHelp = GameState.MENU;
@@ -332,6 +332,7 @@
   let combo = 1;
   let comboTimer = 0;
   let elapsed = 0;
+  let timeLeft = null;
 
   // Controlled rocket burst & heat settings
   const BURST_DURATION = 0.75; // seconds
@@ -457,6 +458,7 @@
     combo = 1;
     comboTimer = 0;
     elapsed = 0;
+    timeLeft = LEVELS[selectedLevel].timeLimit;
 
     player.laneX = 0;
     player.vx = 0;
@@ -562,7 +564,15 @@
     hudLevel.textContent = String(selectedLevel + 1);
     hudScore.textContent = Math.floor(score).toLocaleString();
     if (hudDistance) hudDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
-    if (hudTime) hudTime.textContent = formatTime(elapsed);
+    if (hudTime) {
+      if (timeLeft !== null) {
+        hudTime.textContent = formatTime(Math.ceil(timeLeft));
+        hudTime.classList.toggle('overheat', timeLeft <= 8);
+      } else {
+        hudTime.textContent = formatTime(elapsed);
+        hudTime.classList.remove('overheat');
+      }
+    }
     if (hudProgress) hudProgress.textContent = `${Math.floor(progPct)}%`;
     hudSpeed.innerHTML = `${Math.floor(speed)} <small>km/h</small>`;
     hudCombo.textContent = `x${combo}`;
@@ -757,11 +767,20 @@
     }
     player.lean += (steerInput * 0.34 - player.lean) * Math.min(1, dt * 11);
 
-    // Distance & score
+    // Distance, score & optional countdown timer
     const worldRate = speed / 150;
     roadScroll += worldRate * dt * 1.65;
     distance += (speed / 3.6) * dt;
     score += worldRate * dt * 18 * combo * (player.boosting ? 1.5 : 1);
+
+    if (timeLeft !== null) {
+      timeLeft = Math.max(0, timeLeft - dt);
+      if (timeLeft <= 0 && distance < lvl.goal) {
+        sfxHit();
+        endGame();
+        return;
+      }
+    }
 
     // Check level goal completion
     if (distance >= lvl.goal) {
