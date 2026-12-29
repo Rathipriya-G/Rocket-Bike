@@ -75,11 +75,11 @@
     GAME_OVER: 'gameover',
   });
 
-  // Track level definitions (with distance goals)
+  // Track level definitions (with distinct start lane, layout, colors, and goals)
   const LEVELS = [
-    { name: 'Neon Coast', goal: 400, baseSpeed: 140, spawnBase: 1.75, curveMax: 0.45, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
-    { name: 'Cyber Canyon', goal: 750, baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
-    { name: 'Solar Overdrive', goal: 1000, baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
+    { name: 'Neon Coast', goal: 400, startLane: 0, baseSpeed: 140, spawnBase: 1.75, curveMax: 0.45, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
+    { name: 'Cyber Canyon', goal: 750, startLane: -0.22, baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
+    { name: 'Solar Overdrive', goal: 1000, startLane: 0.22, baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
   ];
   let selectedLevel = 0;
   let prevStateBeforeHelp = GameState.MENU;
@@ -499,6 +499,7 @@
     selectLevel(levelIndex);
     resetGame();
     score = prevScore;
+    player.laneX = LEVELS[selectedLevel].startLane || 0;
     speed = LEVELS[selectedLevel].baseSpeed;
     maxSpeed = Math.max(prevMaxSpeed, speed);
     updateHUD();
