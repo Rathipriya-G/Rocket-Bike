@@ -178,35 +178,47 @@
 
   function handleKey(e, isDown) {
     const code = e.code;
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
+    if (state === GameState.PLAYING && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
       e.preventDefault();
     }
-    if (code === 'ArrowLeft' || code === 'KeyA') keys.left = isDown;
-    if (code === 'ArrowRight' || code === 'KeyD') keys.right = isDown;
-    if (code === 'ArrowUp' || code === 'KeyW') keys.up = isDown;
-    if (code === 'ArrowDown' || code === 'KeyS') keys.down = isDown;
-    if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') keys.boost = isDown;
+    if (!isDown) {
+      if (code === 'ArrowLeft' || code === 'KeyA') keys.left = false;
+      if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
+      if (code === 'ArrowUp' || code === 'KeyW') keys.up = false;
+      if (code === 'ArrowDown' || code === 'KeyS') keys.down = false;
+      if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') keys.boost = false;
+      return;
+    }
 
-    if (isDown && !e.repeat) {
+    if (state === GameState.PLAYING) {
+      if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
+      if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
+      if (code === 'ArrowUp' || code === 'KeyW') keys.up = true;
+      if (code === 'ArrowDown' || code === 'KeyS') keys.down = true;
+      if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') keys.boost = true;
+    }
+
+    if (!e.repeat) {
       if (code === 'KeyP' || code === 'Escape') {
-        if (state === 'instructions') closeInstructions();
-        else if (state === 'playing') pauseGame();
-        else if (state === 'paused') resumeGame();
+        if (state === GameState.INSTRUCTIONS) closeInstructions();
+        else if (state === GameState.PLAYING) pauseGame();
+        else if (state === GameState.PAUSED) resumeGame();
       } else if (code === 'KeyH') {
-        if (state === 'instructions') closeInstructions();
+        if (state === GameState.INSTRUCTIONS) closeInstructions();
         else openInstructions();
       } else if (code === 'KeyM') {
         toggleMute();
-      } else if (code === 'KeyR' && (state === 'playing' || state === 'paused' || state === 'gameover')) {
-        startGame();
-      } else if (code === 'Enter' && (state === 'menu' || state === 'gameover') && document.activeElement.tagName !== 'BUTTON') {
-        startGame();
+      } else if (code === 'KeyR' && (state === GameState.PLAYING || state === GameState.PAUSED || state === GameState.GAME_OVER)) {
+        initLevel(selectedLevel, { carryScore: false });
+      } else if (code === 'Enter' && (state === GameState.MENU || state === GameState.GAME_OVER) && document.activeElement.tagName !== 'BUTTON') {
+        initLevel(selectedLevel, { carryScore: false });
       }
     }
   }
 
   window.addEventListener('keydown', (e) => handleKey(e, true));
   window.addEventListener('keyup', (e) => handleKey(e, false));
+  window.addEventListener('blur', clearKeys);
 
   function bindTouch(el, keyName) {
     const on = (e) => { e.preventDefault(); keys[keyName] = true; };
