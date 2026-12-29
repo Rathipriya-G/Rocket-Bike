@@ -14,25 +14,53 @@
   const PLAYER_Z = 0.86; // normalized depth (0 = horizon, 1 = bottom)
 
   // HUD elements
+  const hudLevel = document.getElementById('hudLevel');
   const hudScore = document.getElementById('hudScore');
   const hudBest = document.getElementById('hudBest');
   const hudDistance = document.getElementById('hudDistance');
   const hudSpeed = document.getElementById('hudSpeed');
   const hudCombo = document.getElementById('hudCombo');
   const nitroFill = document.getElementById('nitroFill');
+  const nitroProgress = document.getElementById('nitroProgress');
   const hudLives = document.getElementById('hudLives');
+  const btnHelp = document.getElementById('btnHelp');
   const btnMute = document.getElementById('btnMute');
   const btnPause = document.getElementById('btnPause');
 
   // Overlays
   const startOverlay = document.getElementById('startOverlay');
+  const instructionsOverlay = document.getElementById('instructionsOverlay');
   const pauseOverlay = document.getElementById('pauseOverlay');
   const gameOverOverlay = document.getElementById('gameOverOverlay');
 
   const btnStart = document.getElementById('btnStart');
+  const btnInstructions = document.getElementById('btnInstructions');
+  const btnCloseInstructions = document.getElementById('btnCloseInstructions');
   const btnResume = document.getElementById('btnResume');
   const btnRestartPause = document.getElementById('btnRestartPause');
+  const btnMenuPause = document.getElementById('btnMenuPause');
   const btnRestart = document.getElementById('btnRestart');
+  const btnMenuGameOver = document.getElementById('btnMenuGameOver');
+  const levelCards = Array.from(document.querySelectorAll('.level-card'));
+
+  // Track level definitions
+  const LEVELS = [
+    { name: 'Neon Coast', baseSpeed: 155, spawnBase: 1.25, curveMax: 0.9, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
+    { name: 'Cyber Canyon', baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
+    { name: 'Solar Overdrive', baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
+  ];
+  let selectedLevel = 0;
+  let prevStateBeforeHelp = 'menu';
+
+  // Crisp DPR scaling without distorting fixed 960x540 logical gameplay coords
+  function configureCanvasScale() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  configureCanvasScale();
+  window.addEventListener('resize', configureCanvasScale);
 
   const finalScore = document.getElementById('finalScore');
   const finalBest = document.getElementById('finalBest');
@@ -133,13 +161,17 @@
 
     if (isDown && !e.repeat) {
       if (code === 'KeyP' || code === 'Escape') {
-        if (state === 'playing') pauseGame();
+        if (state === 'instructions') closeInstructions();
+        else if (state === 'playing') pauseGame();
         else if (state === 'paused') resumeGame();
+      } else if (code === 'KeyH') {
+        if (state === 'instructions') closeInstructions();
+        else openInstructions();
       } else if (code === 'KeyM') {
         toggleMute();
       } else if (code === 'KeyR' && (state === 'playing' || state === 'paused' || state === 'gameover')) {
         startGame();
-      } else if (code === 'Enter' && (state === 'menu' || state === 'gameover')) {
+      } else if (code === 'Enter' && (state === 'menu' || state === 'gameover') && document.activeElement.tagName !== 'BUTTON') {
         startGame();
       }
     }
@@ -160,11 +192,62 @@
   bindTouch(touchRight, 'right');
   bindTouch(touchBoost, 'boost');
 
+  // Level selection
+  function selectLevel(index) {
+    selectedLevel = Math.max(0, Math.min(LEVELS.length - 1, index));
+    levelCards.forEach((card, i) => {
+      const isSelected = i === selectedLevel;
+      card.classList.toggle('active', isSelected);
+      card.setAttribute('aria-checked', String(isSelected));
+    });
+    hudLevel.textContent = String(selectedLevel + 1);
+  }
+  levelCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      sfxClick();
+      selectLevel(Number(card.dataset.level));
+    });
+  });
+
+  function openInstructions() {
+    if (state === 'instructions') return;
+    prevStateBeforeHelp = state;
+    state = 'instructions';
+    setOverlay(instructionsOverlay);
+  }
+
+  function closeInstructions() {
+    state = prevStateBeforeHelp;
+    if (state === 'menu') setOverlay(startOverlay);
+    else if (state === 'paused') setOverlay(pauseOverlay);
+    else if (state === 'gameover') setOverlay(gameOverOverlay);
+    else {
+      setOverlay(null);
+      lastTime = performance.now();
+    }
+  }
+
+  function goToMenu() {
+    sfxClick();
+    state = 'menu';
+    btnPause.setAttribute('aria-pressed', 'false');
+    setOverlay(startOverlay);
+  }
+
   // UI button listeners
   btnStart.addEventListener('click', () => { sfxClick(); startGame(); });
+  btnInstructions.addEventListener('click', () => { sfxClick(); openInstructions(); });
+  btnHelp.addEventListener('click', () => {
+    sfxClick();
+    if (state === 'instructions') closeInstructions();
+    else openInstructions();
+  });
+  btnCloseInstructions.addEventListener('click', () => { sfxClick(); closeInstructions(); });
   btnResume.addEventListener('click', () => { sfxClick(); resumeGame(); });
   btnRestartPause.addEventListener('click', () => { sfxClick(); startGame(); });
+  btnMenuPause.addEventListener('click', goToMenu);
   btnRestart.addEventListener('click', () => { sfxClick(); startGame(); });
+  btnMenuGameOver.addEventListener('click', goToMenu);
   btnMute.addEventListener('click', toggleMute);
   btnPause.addEventListener('click', () => {
     if (state === 'playing') pauseGame();
@@ -174,6 +257,7 @@
   function toggleMute() {
     muted = !muted;
     btnMute.textContent = muted ? '🔇' : '🔊';
+    btnMute.setAttribute('aria-pressed', String(muted));
   }
 
   // Game state
@@ -234,7 +318,7 @@
   }
 
   function setOverlay(activeEl) {
-    [startOverlay, pauseOverlay, gameOverOverlay].forEach((el) => {
+    [startOverlay, instructionsOverlay, pauseOverlay, gameOverOverlay].forEach((el) => {
       el.classList.toggle('active', el === activeEl);
     });
   }
@@ -284,18 +368,23 @@
     ensureAudio();
     resetGame();
     state = 'playing';
+    btnPause.setAttribute('aria-pressed', 'false');
     setOverlay(null);
+    canvas.focus({ preventScroll: true });
   }
 
   function pauseGame() {
     state = 'paused';
+    btnPause.setAttribute('aria-pressed', 'true');
     setOverlay(pauseOverlay);
   }
 
   function resumeGame() {
     state = 'playing';
+    btnPause.setAttribute('aria-pressed', 'false');
     setOverlay(null);
     lastTime = performance.now();
+    canvas.focus({ preventScroll: true });
   }
 
   function endGame() {
@@ -316,11 +405,14 @@
   }
 
   function updateHUD() {
+    const pct = Math.max(0, Math.min(100, player.nitro));
+    hudLevel.textContent = String(selectedLevel + 1);
     hudScore.textContent = Math.floor(score).toLocaleString();
     hudDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
     hudSpeed.innerHTML = `${Math.floor(speed)} <small>km/h</small>`;
     hudCombo.textContent = `x${combo}`;
-    nitroFill.style.width = `${Math.max(0, Math.min(100, player.nitro))}%`;
+    nitroFill.style.width = `${pct}%`;
+    nitroProgress.setAttribute('aria-valuenow', String(Math.round(pct)));
   }
 
   // Projection helper: maps (laneX in -1..1, z in 0..1) to screen coords
@@ -394,10 +486,11 @@
   function update(dt) {
     elapsed += dt;
 
-    // Gentle road curves
+    // Gentle road curves (scaled by selected level)
+    const lvl = LEVELS[selectedLevel];
     curveTimer -= dt;
     if (curveTimer <= 0) {
-      targetCurve = (Math.random() - 0.5) * 1.4;
+      targetCurve = (Math.random() - 0.5) * lvl.curveMax;
       curveTimer = 3.5 + Math.random() * 3.5;
     }
     curve += (targetCurve - curve) * dt * 1.2;
@@ -416,7 +509,7 @@
 
     // Target speed
     const difficulty = Math.min(130, elapsed * 2.1);
-    let targetSpeed = 165 + difficulty;
+    let targetSpeed = lvl.baseSpeed + difficulty;
     if (keys.up) targetSpeed += 55;
     if (keys.down) targetSpeed -= 65;
     if (player.boosting) targetSpeed += 125;
@@ -461,7 +554,7 @@
     spawnTimer -= dt * worldRate;
     if (spawnTimer <= 0) {
       spawnHazard();
-      spawnTimer = Math.max(0.46, 1.15 - elapsed * 0.008);
+      spawnTimer = Math.max(0.42, lvl.spawnBase - elapsed * 0.008);
     }
 
     pickupTimer -= dt * worldRate;
@@ -571,11 +664,12 @@
 
   // Drawing functions
   function drawBackground() {
+    const lvl = LEVELS[selectedLevel];
     // Sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, HORIZON_Y);
-    sky.addColorStop(0, '#06071a');
-    sky.addColorStop(0.58, '#1a0c38');
-    sky.addColorStop(1, '#4f1252');
+    sky.addColorStop(0, lvl.skyTop);
+    sky.addColorStop(0.58, lvl.skyMid);
+    sky.addColorStop(1, lvl.skyBot);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, HORIZON_Y + 4);
 
@@ -666,7 +760,8 @@
       // Glowing neon curbs
       const curb0 = p0.halfW * 0.055;
       const curb1 = p1.halfW * 0.055;
-      ctx.fillStyle = band ? '#00f0ff' : '#ff2a85';
+      const lvl = LEVELS[selectedLevel];
+      ctx.fillStyle = band ? lvl.curbA : lvl.curbB;
       // Left curb
       ctx.beginPath();
       ctx.moveTo(p0.x - p0.halfW - curb0, p0.y);
