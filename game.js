@@ -31,8 +31,6 @@
   const startOverlay = document.getElementById('startOverlay');
   const instructionsOverlay = document.getElementById('instructionsOverlay');
   const pauseOverlay = document.getElementById('pauseOverlay');
-  const levelCompleteOverlay = document.getElementById('levelCompleteOverlay');
-  const victoryOverlay = document.getElementById('victoryOverlay');
   const gameOverOverlay = document.getElementById('gameOverOverlay');
 
   const btnStart = document.getElementById('btnStart');
@@ -41,44 +39,18 @@
   const btnResume = document.getElementById('btnResume');
   const btnRestartPause = document.getElementById('btnRestartPause');
   const btnMenuPause = document.getElementById('btnMenuPause');
-  const btnNextLevel = document.getElementById('btnNextLevel');
-  const btnReplayLevel = document.getElementById('btnReplayLevel');
-  const btnMenuLevelComplete = document.getElementById('btnMenuLevelComplete');
-  const btnPlayAgainVictory = document.getElementById('btnPlayAgainVictory');
-  const btnMenuVictory = document.getElementById('btnMenuVictory');
   const btnRestart = document.getElementById('btnRestart');
   const btnMenuGameOver = document.getElementById('btnMenuGameOver');
   const levelCards = Array.from(document.querySelectorAll('.level-card'));
 
-  const lcScore = document.getElementById('lcScore');
-  const lcDistance = document.getElementById('lcDistance');
-  const levelCompleteSubtitle = document.getElementById('levelCompleteSubtitle');
-  const vicScore = document.getElementById('vicScore');
-  const vicBest = document.getElementById('vicBest');
-  const vicDistance = document.getElementById('vicDistance');
-  const vicMaxSpeed = document.getElementById('vicMaxSpeed');
-  const vicNewBestBanner = document.getElementById('vicNewBestBanner');
-
-  // Centralized game states
-  const GameState = Object.freeze({
-    MENU: 'menu',
-    INSTRUCTIONS: 'instructions',
-    PLAYING: 'playing',
-    PAUSED: 'paused',
-    LEVEL_COMPLETE: 'level_complete',
-    VICTORY: 'victory',
-    GAME_OVER: 'gameover',
-  });
-
-  // Track level definitions (with distance goals)
+  // Track level definitions
   const LEVELS = [
-    { name: 'Neon Coast', goal: 500, baseSpeed: 155, spawnBase: 1.25, curveMax: 0.9, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
-    { name: 'Cyber Canyon', goal: 750, baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
-    { name: 'Solar Overdrive', goal: 1000, baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
+    { name: 'Neon Coast', baseSpeed: 155, spawnBase: 1.25, curveMax: 0.9, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
+    { name: 'Cyber Canyon', baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
+    { name: 'Solar Overdrive', baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
   ];
   let selectedLevel = 0;
-  let prevStateBeforeHelp = GameState.MENU;
-  let rafId = null;
+  let prevStateBeforeHelp = 'menu';
 
   // Crisp DPR scaling without distorting fixed 960x540 logical gameplay coords
   function configureCanvasScale() {
@@ -237,61 +209,49 @@
     });
   });
 
-  function clearKeys() {
-    keys.left = false;
-    keys.right = false;
-    keys.up = false;
-    keys.down = false;
-    keys.boost = false;
-  }
-
   function openInstructions() {
-    if (state === GameState.INSTRUCTIONS) return;
+    if (state === 'instructions') return;
     prevStateBeforeHelp = state;
-    setState(GameState.INSTRUCTIONS);
+    state = 'instructions';
+    setOverlay(instructionsOverlay);
   }
 
   function closeInstructions() {
-    setState(prevStateBeforeHelp);
+    state = prevStateBeforeHelp;
+    if (state === 'menu') setOverlay(startOverlay);
+    else if (state === 'paused') setOverlay(pauseOverlay);
+    else if (state === 'gameover') setOverlay(gameOverOverlay);
+    else {
+      setOverlay(null);
+      lastTime = performance.now();
+    }
   }
 
   function goToMenu() {
     sfxClick();
-    setState(GameState.MENU);
+    state = 'menu';
+    btnPause.setAttribute('aria-pressed', 'false');
+    setOverlay(startOverlay);
   }
 
   // UI button listeners
-  btnStart.addEventListener('click', () => { sfxClick(); initLevel(selectedLevel, { carryScore: false }); });
+  btnStart.addEventListener('click', () => { sfxClick(); startGame(); });
   btnInstructions.addEventListener('click', () => { sfxClick(); openInstructions(); });
   btnHelp.addEventListener('click', () => {
     sfxClick();
-    if (state === GameState.INSTRUCTIONS) closeInstructions();
+    if (state === 'instructions') closeInstructions();
     else openInstructions();
   });
   btnCloseInstructions.addEventListener('click', () => { sfxClick(); closeInstructions(); });
   btnResume.addEventListener('click', () => { sfxClick(); resumeGame(); });
-  btnRestartPause.addEventListener('click', () => { sfxClick(); initLevel(selectedLevel, { carryScore: false }); });
+  btnRestartPause.addEventListener('click', () => { sfxClick(); startGame(); });
   btnMenuPause.addEventListener('click', goToMenu);
-  btnNextLevel.addEventListener('click', () => {
-    sfxClick();
-    initLevel(selectedLevel + 1, { carryScore: true });
-  });
-  btnReplayLevel.addEventListener('click', () => {
-    sfxClick();
-    initLevel(selectedLevel, { carryScore: false });
-  });
-  btnMenuLevelComplete.addEventListener('click', goToMenu);
-  btnPlayAgainVictory.addEventListener('click', () => {
-    sfxClick();
-    initLevel(0, { carryScore: false });
-  });
-  btnMenuVictory.addEventListener('click', goToMenu);
-  btnRestart.addEventListener('click', () => { sfxClick(); initLevel(selectedLevel, { carryScore: false }); });
+  btnRestart.addEventListener('click', () => { sfxClick(); startGame(); });
   btnMenuGameOver.addEventListener('click', goToMenu);
   btnMute.addEventListener('click', toggleMute);
   btnPause.addEventListener('click', () => {
-    if (state === GameState.PLAYING) pauseGame();
-    else if (state === GameState.PAUSED) resumeGame();
+    if (state === 'playing') pauseGame();
+    else if (state === 'paused') resumeGame();
   });
 
   function toggleMute() {
@@ -358,53 +318,9 @@
   }
 
   function setOverlay(activeEl) {
-    [
-      startOverlay,
-      instructionsOverlay,
-      pauseOverlay,
-      levelCompleteOverlay,
-      victoryOverlay,
-      gameOverOverlay,
-    ].forEach((el) => {
+    [startOverlay, instructionsOverlay, pauseOverlay, gameOverOverlay].forEach((el) => {
       el.classList.toggle('active', el === activeEl);
     });
-  }
-
-  // Centralized state transition manager
-  function setState(nextState) {
-    state = nextState;
-    if (nextState !== GameState.PLAYING) {
-      clearKeys();
-    }
-    btnPause.setAttribute('aria-pressed', String(nextState === GameState.PAUSED));
-
-    switch (nextState) {
-      case GameState.MENU:
-        setOverlay(startOverlay);
-        break;
-      case GameState.INSTRUCTIONS:
-        setOverlay(instructionsOverlay);
-        break;
-      case GameState.PLAYING:
-        setOverlay(null);
-        lastTime = 0;
-        canvas.focus({ preventScroll: true });
-        break;
-      case GameState.PAUSED:
-        setOverlay(pauseOverlay);
-        break;
-      case GameState.LEVEL_COMPLETE:
-        setOverlay(levelCompleteOverlay);
-        break;
-      case GameState.VICTORY:
-        setOverlay(victoryOverlay);
-        break;
-      case GameState.GAME_OVER:
-        setOverlay(gameOverOverlay);
-        break;
-      default:
-        setOverlay(startOverlay);
-    }
   }
 
   function renderLives() {
@@ -448,7 +364,31 @@
     updateHUD();
   }
 
-  function saveBestScore() {
+  function startGame() {
+    ensureAudio();
+    resetGame();
+    state = 'playing';
+    btnPause.setAttribute('aria-pressed', 'false');
+    setOverlay(null);
+    canvas.focus({ preventScroll: true });
+  }
+
+  function pauseGame() {
+    state = 'paused';
+    btnPause.setAttribute('aria-pressed', 'true');
+    setOverlay(pauseOverlay);
+  }
+
+  function resumeGame() {
+    state = 'playing';
+    btnPause.setAttribute('aria-pressed', 'false');
+    setOverlay(null);
+    lastTime = performance.now();
+    canvas.focus({ preventScroll: true });
+  }
+
+  function endGame() {
+    state = 'gameover';
     const final = Math.floor(score);
     const isNewBest = final > bestScore;
     if (isNewBest) {
@@ -456,62 +396,12 @@
       localStorage.setItem(STORAGE_BEST, String(bestScore));
     }
     hudBest.textContent = bestScore.toLocaleString();
-    return { final, isNewBest };
-  }
-
-  // Safe level initialization (supports carrying score between levels)
-  function initLevel(levelIndex, { carryScore = false } = {}) {
-    ensureAudio();
-    const prevScore = carryScore ? score : 0;
-    const prevMaxSpeed = carryScore ? maxSpeed : 0;
-    selectLevel(levelIndex);
-    resetGame();
-    score = prevScore;
-    speed = LEVELS[selectedLevel].baseSpeed;
-    maxSpeed = Math.max(prevMaxSpeed, speed);
-    updateHUD();
-    setState(GameState.PLAYING);
-  }
-
-  function startGame() {
-    initLevel(selectedLevel, { carryScore: false });
-  }
-
-  function pauseGame() {
-    setState(GameState.PAUSED);
-  }
-
-  function resumeGame() {
-    setState(GameState.PLAYING);
-  }
-
-  function completeLevel() {
-    saveBestScore();
-    const nextIdx = selectedLevel + 1;
-    if (nextIdx >= LEVELS.length) {
-      const { final, isNewBest } = saveBestScore();
-      vicScore.textContent = final.toLocaleString();
-      vicBest.textContent = bestScore.toLocaleString();
-      vicDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
-      vicMaxSpeed.textContent = `${Math.floor(maxSpeed)} km/h`;
-      vicNewBestBanner.hidden = !isNewBest;
-      setState(GameState.VICTORY);
-    } else {
-      lcScore.textContent = Math.floor(score).toLocaleString();
-      lcDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
-      levelCompleteSubtitle.textContent = `Sector cleared! Next up: ${LEVELS[nextIdx].name}.`;
-      setState(GameState.LEVEL_COMPLETE);
-    }
-  }
-
-  function endGame() {
-    const { final, isNewBest } = saveBestScore();
     finalScore.textContent = final.toLocaleString();
     finalBest.textContent = bestScore.toLocaleString();
     finalDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
     finalMaxSpeed.textContent = `${Math.floor(maxSpeed)} km/h`;
     newBestBanner.hidden = !isNewBest;
-    setState(GameState.GAME_OVER);
+    setOverlay(gameOverOverlay);
   }
 
   function updateHUD() {
@@ -651,13 +541,6 @@
     roadScroll += worldRate * dt * 1.65;
     distance += (speed / 3.6) * dt;
     score += worldRate * dt * 18 * combo * (player.boosting ? 1.5 : 1);
-
-    // Check level goal completion
-    if (distance >= lvl.goal) {
-      sfxShield();
-      completeLevel();
-      return;
-    }
 
     if (comboTimer > 0) {
       comboTimer -= dt;
@@ -1173,9 +1056,9 @@
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
-    if (state === GameState.PLAYING) {
+    if (state === 'playing') {
       update(dt);
-    } else if (state === GameState.MENU) {
+    } else if (state === 'menu') {
       // Gentle attract-mode animation on start screen
       elapsed += dt;
       roadScroll += dt * 0.85;
@@ -1183,17 +1066,10 @@
     }
 
     render();
-    rafId = requestAnimationFrame(loop);
-  }
-
-  // Prevent duplicate animation loops
-  function startLoop() {
-    if (rafId !== null) return;
-    rafId = requestAnimationFrame(loop);
+    requestAnimationFrame(loop);
   }
 
   renderLives();
   updateHUD();
-  setState(GameState.MENU);
-  startLoop();
+  requestAnimationFrame(loop);
 })();
