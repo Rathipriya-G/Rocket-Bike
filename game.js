@@ -78,7 +78,7 @@
   // Track level definitions (with distinct start lane, layout, colors, goals, and optional time limits)
   const LEVELS = [
     { name: 'Neon Coast', goal: 400, startLane: 0, baseSpeed: 140, spawnBase: 1.75, curveMax: 0.45, timeLimit: null, skyTop: '#06071a', skyMid: '#1a0c38', skyBot: '#4f1252', curbA: '#00f0ff', curbB: '#ff2a85' },
-    { name: 'Cyber Canyon', goal: 750, startLane: -0.22, baseSpeed: 185, spawnBase: 1.0, curveMax: 1.45, timeLimit: 32, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
+    { name: 'Cyber Canyon', goal: 750, startLane: -0.22, baseSpeed: 185, spawnBase: 1.08, curveMax: 1.35, timeLimit: 35, skyTop: '#09061a', skyMid: '#2b0f3a', skyBot: '#7c1f4e', curbA: '#ffb800', curbB: '#ff2a85' },
     { name: 'Solar Overdrive', goal: 1000, startLane: 0.22, baseSpeed: 215, spawnBase: 0.82, curveMax: 1.85, timeLimit: 38, skyTop: '#120515', skyMid: '#3d102b', skyBot: '#a33327', curbA: '#38f9a1', curbB: '#ffb800' },
   ];
   let selectedLevel = 0;
@@ -632,8 +632,8 @@
       laneX: lane,
       baseLane: lane,
       moving: isMoving,
-      amp: isMoving ? 0.28 : 0,
-      freq: isMoving ? (selectedLevel === 1 ? 1.5 : 2.1) : 0,
+      amp: isMoving ? (selectedLevel === 1 ? 0.24 : 0.28) : 0,
+      freq: isMoving ? (selectedLevel === 1 ? 1.35 : 2.0) : 0,
       phase: Math.random() * Math.PI * 2,
       z: 0.02,
       relSpeed: type === 'bike' ? 0.32 + Math.random() * 0.22 : 0,
@@ -1443,6 +1443,28 @@
     drawPlayer();
     drawParticles();
     drawSpeedLines();
+    // Urgent countdown banner on canvas when <= 8 seconds remain
+    if (state === GameState.PLAYING && timeLeft !== null && timeLeft <= 8) {
+      const msg = `HURRY! ${Math.ceil(timeLeft)}s LEFT`;
+      ctx.save();
+      ctx.font = '900 16px "Segoe UI", sans-serif';
+      const w = ctx.measureText(msg).width + 36;
+      const bx = (W - w) / 2;
+      const by = 22;
+      ctx.fillStyle = 'rgba(255, 42, 85, 0.24)';
+      ctx.strokeStyle = '#ff4d6d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, w, 34, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(msg, W / 2, by + 17);
+      ctx.restore();
+    }
+
     drawLevel1Hints();
 
     ctx.restore();
