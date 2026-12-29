@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rocket Bike — Neon Highway Racer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud" aria-label="Game status">
+      <div class="hud-group">
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="hudScore">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">BEST</span>
+          <span class="stat-value accent" id="hudBest">0</span>
+        </div>
+        <div class="stat-box hide-sm">
+          <span class="stat-label">DIST</span>
+          <span class="stat-value" id="hudDistance">0 m</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="nitro-wrap" title="Nitro Boost (Space / Shift)">
+          <div class="nitro-header">
+            <span class="stat-label">NITRO</span>
+            <span class="stat-mini" id="hudCombo">x1</span>
+          </div>
+          <div class="nitro-bar">
+            <div class="nitro-fill" id="nitroFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group right">
+        <div class="stat-box">
+          <span class="stat-label">SPEED</span>
+          <span class="stat-value speed" id="hudSpeed">0 <small>km/h</small></span>
+        </div>
+        <div class="lives-box" id="hudLives" aria-label="Shields remaining"></div>
+        <button class="icon-btn" id="btnMute" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="btnPause" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Game Stage -->
+    <main class="stage">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Rocket Bike racing canvas"></canvas>
+
+      <!-- Start Overlay -->
+      <section class="overlay active" id="startOverlay" aria-label="Start Screen">
+        <div class="panel">
+          <div class="badge">ARCADE EDITION</div>
+          <h1 class="title">ROCKET <span>BIKE</span></h1>
+          <p class="subtitle">Weave through neon traffic, hit boost pads, and ignite your rocket thrusters across the cyber highway.</p>
+
+          <div class="controls-grid">
+            <div class="ctrl-item"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><span>Steer</span></div>
+            <div class="ctrl-item"><kbd>W</kbd><kbd>S</kbd> or <kbd>↑</kbd><kbd>↓</kbd><span>Throttle / Brake</span></div>
+            <div class="ctrl-item"><kbd>SPACE</kbd> / <kbd>SHIFT</kbd><span>Rocket Nitro</span></div>
+            <div class="ctrl-item"><kbd>P</kbd> / <kbd>ESC</kbd><span>Pause</span></div>
+          </div>
+
+          <button class="btn-primary" id="btnStart">IGNITE &amp; RACE</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay" id="pauseOverlay" aria-label="Pause Screen">
+        <div class="panel compact">
+          <h2 class="title-sm">PAUSED</h2>
+          <p class="subtitle">Catch your breath, rider.</p>
+          <div class="btn-row">
+            <button class="btn-primary" id="btnResume">RESUME</button>
+            <button class="btn-secondary" id="btnRestartPause">RESTART</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay" id="gameOverOverlay" aria-label="Game Over Screen">
+        <div class="panel compact">
+          <div class="badge danger">WIPEOUT</div>
+          <h2 class="title-sm">RACE OVER</h2>
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span class="stat-label">SCORE</span>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div class="summary-card">
+              <span class="stat-label">BEST</span>
+              <strong class="accent" id="finalBest">0</strong>
+            </div>
+            <div class="summary-card">
+              <span class="stat-label">DISTANCE</span>
+              <strong id="finalDistance">0 m</strong>
+            </div>
+            <div class="summary-card">
+              <span class="stat-label">TOP SPEED</span>
+              <strong id="finalMaxSpeed">0 km/h</strong>
+            </div>
+          </div>
+          <div class="new-best" id="newBestBanner" hidden>★ NEW HIGH SCORE ★</div>
+          <button class="btn-primary" id="btnRestart">RACE AGAIN</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Touch / On-screen Controls for mobile -->
+    <footer class="touch-controls" aria-label="Touch controls">
+      <div class="touch-group">
+        <button class="touch-btn" id="touchLeft" aria-label="Steer Left">◀</button>
+        <button class="touch-btn" id="touchRight" aria-label="Steer Right">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-btn boost" id="touchBoost" aria-label="Rocket Boost">NITRO 🔥</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
