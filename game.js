@@ -636,12 +636,12 @@
     // Gentle centrifugal pull on curves
     player.laneX -= curve * (speed / 420) * dt * 0.25;
 
-    // Clamp to road shoulders
-    if (player.laneX < -0.92) {
-      player.laneX = -0.92;
+    // Clamp safely inside track boundaries
+    if (player.laneX < -0.88) {
+      player.laneX = -0.88;
       player.vx = 0;
-    } else if (player.laneX > 0.92) {
-      player.laneX = 0.92;
+    } else if (player.laneX > 0.88) {
+      player.laneX = 0.88;
       player.vx = 0;
     }
     player.lean += (steerInput * 0.34 - player.lean) * Math.min(1, dt * 11);
@@ -832,6 +832,22 @@
     ctx.closePath();
     ctx.fill();
 
+    // Distant cyber skyline silhouettes (pure Canvas shapes)
+    ctx.fillStyle = '#0c0720';
+    const bldgs = [
+      [30, 28, 42], [68, 20, 28], [120, 32, 52], [185, 24, 34],
+      [740, 28, 46], [785, 22, 32], [830, 34, 58], [890, 26, 38],
+    ];
+    for (const [bx, bw, bh] of bldgs) {
+      const x = bx + curve * 26;
+      ctx.fillRect(x, HORIZON_Y - bh, bw, bh);
+      // Tiny glowing window dots
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+      ctx.fillRect(x + 6, HORIZON_Y - bh + 8, 4, 4);
+      ctx.fillRect(x + bw - 10, HORIZON_Y - bh + 18, 4, 4);
+      ctx.fillStyle = '#0c0720';
+    }
+
     // Ground plane
     const ground = ctx.createLinearGradient(0, HORIZON_Y, 0, H);
     ground.addColorStop(0, '#120726');
@@ -912,6 +928,31 @@
           ctx.closePath();
           ctx.fill();
         }
+      }
+    }
+
+    // Roadside neon light poles zooming past in perspective
+    const poleCount = 6;
+    const lvl = LEVELS[selectedLevel];
+    for (let i = 0; i < poleCount; i++) {
+      const z = ((i / poleCount) + (roadScroll * 0.45) % (1 / poleCount)) % 1;
+      if (z < 0.08) continue;
+      const p = project(0, z);
+      const poleH = 95 * p.scale;
+      const poleW = Math.max(2, 5 * p.scale);
+      const offset = p.halfW + p.halfW * 0.14;
+
+      for (const side of [-1, 1]) {
+        const px = p.x + side * offset;
+        ctx.fillStyle = '#1e2540';
+        ctx.fillRect(px - poleW / 2, p.y - poleH, poleW, poleH);
+        // Light arm pointing over track edge
+        ctx.fillRect(px - (side > 0 ? 18 * p.scale : 0), p.y - poleH, 18 * p.scale, Math.max(2, 4 * p.scale));
+        // Glowing lamp head
+        ctx.fillStyle = side < 0 ? lvl.curbA : lvl.curbB;
+        ctx.beginPath();
+        ctx.arc(px - side * 14 * p.scale, p.y - poleH + 3 * p.scale, Math.max(2, 4.5 * p.scale), 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
@@ -1090,20 +1131,29 @@
     ctx.fill();
     ctx.stroke();
 
-    // Rider torso & helmet
+    // Rider torso & racing jacket shoulders
     ctx.fillStyle = '#0e1326';
     ctx.beginPath();
-    ctx.ellipse(0, -30 * s, 11 * s, 15 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -30 * s, 12 * s, 15 * s, 0, 0, Math.PI * 2);
     ctx.fill();
+    // Jacket accent stripes
+    ctx.fillStyle = player.boosting ? '#00f0ff' : '#ff2a85';
+    ctx.fillRect(-10 * s, -36 * s, 4 * s, 12 * s);
+    ctx.fillRect(6 * s, -36 * s, 4 * s, 12 * s);
 
+    // Helmet & reflective visor
     ctx.fillStyle = '#f3f7ff';
     ctx.beginPath();
-    ctx.arc(0, -48 * s, 10 * s, 0, Math.PI * 2);
+    ctx.arc(0, -49 * s, 10.5 * s, 0, Math.PI * 2);
     ctx.fill();
-    // Visor
     ctx.fillStyle = player.boosting ? '#00f0ff' : '#ff2a85';
     ctx.beginPath();
-    ctx.ellipse(0, -49 * s, 7.5 * s, 4 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -50 * s, 7.8 * s, 4.2 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Visor glint
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(-2.5 * s, -51.5 * s, 2.8 * s, 1.2 * s, -0.25, 0, Math.PI * 2);
     ctx.fill();
 
     // Shield aura when invulnerable
