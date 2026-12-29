@@ -22,6 +22,9 @@
   const hudCombo = document.getElementById('hudCombo');
   const nitroFill = document.getElementById('nitroFill');
   const nitroProgress = document.getElementById('nitroProgress');
+  const heatFill = document.getElementById('heatFill');
+  const heatProgress = document.getElementById('heatProgress');
+  const hudHeatText = document.getElementById('hudHeatText');
   const hudLives = document.getElementById('hudLives');
   const btnHelp = document.getElementById('btnHelp');
   const btnMute = document.getElementById('btnMute');
@@ -328,9 +331,12 @@
   let comboTimer = 0;
   let elapsed = 0;
 
-  // Controlled rocket burst settings
+  // Controlled rocket burst & heat settings
   const BURST_DURATION = 0.75; // seconds
   const BURST_COOLDOWN = 1.6;  // seconds
+  const HEAT_RISE_RATE = 52;   // per second while bursting
+  const HEAT_COOL_RATE = 24;   // per second when cooling
+  const OVERHEAT_RECOVERY = 35; // safe threshold to re-enable boosting
 
   // Player
   const player = {
@@ -338,6 +344,8 @@
     vx: 0,
     lean: 0,
     nitro: 100,
+    heat: 0,
+    overheated: false,
     boosting: false,
     burstTimer: 0,
     burstCooldown: 0,
@@ -452,6 +460,8 @@
     player.vx = 0;
     player.lean = 0;
     player.nitro = 100;
+    player.heat = 0;
+    player.overheated = false;
     player.boosting = false;
     player.burstTimer = 0;
     player.burstCooldown = 0;
@@ -536,6 +546,7 @@
 
   function updateHUD() {
     const pct = Math.max(0, Math.min(100, player.nitro));
+    const heatPct = Math.max(0, Math.min(100, player.heat));
     hudLevel.textContent = String(selectedLevel + 1);
     hudScore.textContent = Math.floor(score).toLocaleString();
     hudDistance.textContent = `${Math.floor(distance).toLocaleString()} m`;
@@ -543,6 +554,11 @@
     hudCombo.textContent = `x${combo}`;
     nitroFill.style.width = `${pct}%`;
     nitroProgress.setAttribute('aria-valuenow', String(Math.round(pct)));
+    heatFill.style.width = `${heatPct}%`;
+    heatProgress.setAttribute('aria-valuenow', String(Math.round(heatPct)));
+    heatFill.classList.toggle('overheat', player.overheated || heatPct >= 80);
+    hudHeatText.classList.toggle('overheat', player.overheated || heatPct >= 80);
+    hudHeatText.textContent = player.overheated ? 'OVERHEAT!' : `${Math.round(heatPct)}%`;
   }
 
   // Projection helper: maps (laneX in -1..1, z in 0..1) to screen coords
@@ -635,8 +651,8 @@
       player.burstCooldown = Math.max(0, player.burstCooldown - dt);
     }
 
-    // Trigger a short burst on Space/Shift when ready
-    if (keys.boost && player.burstTimer === 0 && player.burstCooldown === 0) {
+    // Trigger a short burst on Space/Shift when ready and not overheated
+    if (keys.boost && !player.overheated && player.burstTimer === 0 && player.burstCooldown === 0) {
       player.burstTimer = BURST_DURATION;
       player.nitro = 0;
       sfxBoostPad();
@@ -647,6 +663,22 @@
 
     if (player.padBoostTimer > 0) {
       player.padBoostTimer = Math.max(0, player.padBoostTimer - dt);
+    }
+
+    // Heat meter: rises during bursts, cools when not bursting
+    if (player.burstTimer > 0) {
+      player.heat = Math.min(100, player.heat + HEAT_RISE_RATE * dt);
+      if (player.heat >= 100) {
+        player.overheated = true;
+        player.burstTimer = 0;
+        player.burstCooldown = BURST_COOLDOWN;
+        sfxHit();
+      }
+    } else {
+      player.heat = Math.max(0, player.heat - HEAT_COOL_RATE * dt);
+      if (player.overheated && player.heat <= OVERHEAT_RECOVERY) {
+        player.overheated = false;
+      }
     }
 
     player.boosting = player.burstTimer > 0 || player.padBoostTimer > 0;
@@ -1206,6 +1238,14 @@
       ctx.beginPath();
       ctx.arc(0, -24 * s, 42 * s, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // Overheat warning label above bike on canvas
+    if (player.overheated) {
+      ctx.fillStyle = '#ff4d6d';
+      ctx.font = `800 ${Math.round(13 * s)}px "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('OVERHEAT', 0, -72 * s);
     }
 
     ctx.restore();

@@ -140,6 +140,48 @@ body {
   transition: width 0.08s linear;
 }
 
+.heat-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.heat-label {
+  color: var(--amber);
+}
+
+.heat-label.overheat {
+  color: #ff4d6d;
+  animation: overheatPulse 0.45s ease-in-out infinite alternate;
+}
+
+.heat-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.heat-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38f9a1, var(--amber), #ff2a55);
+  transition: width 0.08s linear;
+}
+
+.heat-fill.overheat {
+  background: #ff2a55;
+  box-shadow: 0 0 12px rgba(255, 42, 85, 0.85);
+}
+
+@keyframes overheatPulse {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+
 .lives-box {
   display: flex;
   align-items: center;
